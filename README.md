@@ -22,6 +22,33 @@
 
 libDaisy provides easy access to things such as Audio, Controls, GPIO, MIDI, USB communication, and more.
 
+## Adapted Changes (So that I remember)
+
+Adjusted pinouts of PCM3060 (`line 290` in `daisy.h`)
+```c++
+case BoardVersion::DAISY_SEED_2_DFM:
+{
+    // Data Line Directions
+    sai_config.a_dir         = SaiHandle::Config::Direction::RECEIVE;
+    sai_config.pin_config.sa = Pin(PORTD, 11);
+    sai_config.b_dir         = SaiHandle::Config::Direction::TRANSMIT;
+    sai_config.pin_config.sb = Pin(PORTE, 11);
+    /** PCM3060 disable deemphasis pin */
+    GPIO deemp;
+    deemp.Init(Pin(PORTB, 11), GPIO::Mode::OUTPUT);
+    deemp.Write(0);
+}
+```
+
+Turned VBUS_SENSING off in relevant usb drivers
+
+Changed `InitPins()` in `src/sai.cpp` so that it doesn't check AF8 for Pin A2 as it is unused.
+```c++
+case Config::Peripheral::SAI_2:
+    GPIO_InitStruct.Alternate = GPIO_AF10_SAI2;
+    break;
+```
+
 ## Features
 
 - Configurable Audio Callback

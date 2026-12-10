@@ -103,7 +103,7 @@ void UsbHandle::Init(UsbPeriph dev)
         default: break;
     }
     // Enable USB Regulator
-    HAL_PWREx_EnableUSBVoltageDetector();
+    // HAL_PWREx_EnableUSBVoltageDetector();
 }
 
 void UsbHandle::DeInit(UsbPeriph dev)
@@ -119,7 +119,7 @@ void UsbHandle::DeInit(UsbPeriph dev)
         default: break;
     }
     // Enable USB Regulator
-    HAL_PWREx_DisableUSBVoltageDetector();
+    // HAL_PWREx_DisableUSBVoltageDetector();
 }
 
 UsbHandle::Result UsbHandle::TransmitInternal(uint8_t* buff, size_t size)

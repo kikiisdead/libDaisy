@@ -96,7 +96,7 @@ void DaisySeed::Init(bool boost)
     System::Config syscfg;
     boost ? syscfg.Boost() : syscfg.Defaults();
 
-    ConfigureQspi();
+    // ConfigureQspi();
     // Configure the built-in GPIOs.
     GPIO::Config &led_config       = led.GetConfig();
     GPIO::Config &testpoint_config = testpoint.GetConfig();
@@ -118,8 +118,8 @@ void DaisySeed::Init(bool boost)
 
     system.Init(syscfg);
 
-    if(memory != System::MemoryRegion::QSPI)
-        qspi.Init(qspi_config);
+    // if(memory != System::MemoryRegion::QSPI)
+        // qspi.Init(qspi_config);
 
     if(boot_version != System::BootInfo::Version::LT_v6_0
        || (boot_version == System::BootInfo::Version::LT_v6_0
@@ -242,26 +242,26 @@ void DaisySeed::ConfigureQspi()
     qspi_config.device = QSPIHandle::Config::Device::IS25LP064A;
     qspi_config.mode   = QSPIHandle::Config::Mode::MEMORY_MAPPED;
 
-    qspi_config.pin_config.io0 = Pin(PORTF, 8);
-    qspi_config.pin_config.io1 = Pin(PORTF, 9);
-    qspi_config.pin_config.io2 = Pin(PORTF, 7);
-    qspi_config.pin_config.io3 = Pin(PORTF, 6);
-    qspi_config.pin_config.clk = Pin(PORTF, 10);
-    qspi_config.pin_config.ncs = Pin(PORTG, 6);
+    qspi_config.pin_config.io0 = Pin(PORTC, 9);
+    qspi_config.pin_config.io1 = Pin(PORTD, 12);
+    qspi_config.pin_config.io2 = Pin(PORTE, 2);
+    qspi_config.pin_config.io3 = Pin(PORTD, 13);
+    qspi_config.pin_config.clk = Pin(PORTB, 2);
+    qspi_config.pin_config.ncs = Pin(PORTB, 10);
 }
 void DaisySeed::ConfigureAudio()
 {
-    // SAI1 -- Peripheral
+    // SAI2 -- Peripheral
     // Configure
     SaiHandle::Config sai_config;
-    sai_config.periph          = SaiHandle::Config::Peripheral::SAI_1;
+    sai_config.periph          = SaiHandle::Config::Peripheral::SAI_2;
     sai_config.sr              = SaiHandle::Config::SampleRate::SAI_48KHZ;
     sai_config.bit_depth       = SaiHandle::Config::BitDepth::SAI_24BIT;
-    sai_config.a_sync          = SaiHandle::Config::Sync::MASTER;
-    sai_config.b_sync          = SaiHandle::Config::Sync::SLAVE;
-    sai_config.pin_config.fs   = Pin(PORTE, 4);
-    sai_config.pin_config.mclk = Pin(PORTE, 2);
-    sai_config.pin_config.sck  = Pin(PORTE, 5);
+    sai_config.a_sync          = SaiHandle::Config::Sync::SLAVE;
+    sai_config.b_sync          = SaiHandle::Config::Sync::MASTER;
+    sai_config.pin_config.fs   = Pin(PORTE, 13);
+    sai_config.pin_config.mclk = Pin(PORTE, 6);
+    sai_config.pin_config.sck  = Pin(PORTE, 12);
 
     // Device-based Init
     switch(CheckBoardVersion())
@@ -290,10 +290,10 @@ void DaisySeed::ConfigureAudio()
         case BoardVersion::DAISY_SEED_2_DFM:
         {
             // Data Line Directions
-            sai_config.a_dir         = SaiHandle::Config::Direction::TRANSMIT;
-            sai_config.pin_config.sa = Pin(PORTE, 6);
-            sai_config.b_dir         = SaiHandle::Config::Direction::RECEIVE;
-            sai_config.pin_config.sb = Pin(PORTE, 3);
+            sai_config.a_dir         = SaiHandle::Config::Direction::RECEIVE;
+            sai_config.pin_config.sa = Pin(PORTD, 11);
+            sai_config.b_dir         = SaiHandle::Config::Direction::TRANSMIT;
+            sai_config.pin_config.sb = Pin(PORTE, 11);
             /** PCM3060 disable deemphasis pin */
             GPIO deemp;
             deemp.Init(Pin(PORTB, 11), GPIO::Mode::OUTPUT);
@@ -303,14 +303,13 @@ void DaisySeed::ConfigureAudio()
         case BoardVersion::DAISY_SEED:
         default:
         {
-            // Same configuration used for Seed Rev4, Seed Rev7 (1.2), and Seed3
             // Data Line Directions
-            sai_config.a_dir         = SaiHandle::Config::Direction::TRANSMIT;
-            sai_config.pin_config.sa = Pin(PORTE, 6);
-            sai_config.b_dir         = SaiHandle::Config::Direction::RECEIVE;
-            sai_config.pin_config.sb = Pin(PORTE, 3);
+            sai_config.a_dir         = SaiHandle::Config::Direction::RECEIVE;
+            sai_config.pin_config.sa = Pin(PORTD, 11);
+            sai_config.b_dir         = SaiHandle::Config::Direction::TRANSMIT;
+            sai_config.pin_config.sb = Pin(PORTE, 11);
 
-            constexpr Pin codec_reset_pin = Pin(PORTB, 11);
+            constexpr Pin codec_reset_pin = Pin(PORTB, 10);
             codec.Init(codec_reset_pin);
         }
         break;
@@ -321,7 +320,7 @@ void DaisySeed::ConfigureAudio()
 
     // Audio
     AudioHandle::Config audio_config;
-    audio_config.blocksize  = 48;
+    audio_config.blocksize  = 4;
     audio_config.samplerate = SaiHandle::Config::SampleRate::SAI_48KHZ;
     audio_config.postgain   = 1.f;
     audio_handle.Init(audio_config, sai_1_handle_);
@@ -343,31 +342,22 @@ DaisySeed::BoardVersion DaisySeed::CheckBoardVersion()
 {
     /** Version Checks:
      *  * Fall through is Daisy Seed v1 (aka Daisy Seed rev4)
-     *  * PD3 tied to GND is Daisy Seed 1.1 (aka Daisy Seed rev5)
-     *  * PD4 tied to GND is Daisy Seed2 DFM
-     *  * PD5 tied to GND is Daisy Seed 1.2 (aka Daisy Seed rev7)
-     *  * PH6 tied to GND is Daisy Seed 3
+     *  * PD3 tied to gnd is Daisy Seed v1.1 (aka Daisy Seed rev5)
+     *  * PD4 tied to gnd reserved for future hardware
      */
 
     /** Initialize GPIO */
-    GPIO s2dfm_gpio, seed_1_1_gpio, seed_1_2_gpio, seed_3_gpio;
+    GPIO s2dfm_gpio, seed_1_1_gpio;
     Pin  seed_1_1_pin(PORTD, 3);
     Pin  s2dfm_pin(PORTD, 4);
-    Pin  seed_1_2_pin(PORTD, 5);
-    Pin  seed_3_pin(PORTH, 6);
     seed_1_1_gpio.Init(seed_1_1_pin, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
     s2dfm_gpio.Init(s2dfm_pin, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
-    seed_1_2_gpio.Init(seed_1_2_pin, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
-    seed_3_gpio.Init(seed_3_pin, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
 
+    /** Perform Check */
     if(!seed_1_1_gpio.Read())
         return BoardVersion::DAISY_SEED_1_1;
     else if(!s2dfm_gpio.Read())
         return BoardVersion::DAISY_SEED_2_DFM;
-    else if(!seed_1_2_gpio.Read())
-        return BoardVersion::DAISY_SEED_1_2;
-    else if(!seed_3_gpio.Read())
-        return BoardVersion::DAISY_SEED_3;
     else
         return BoardVersion::DAISY_SEED;
 }

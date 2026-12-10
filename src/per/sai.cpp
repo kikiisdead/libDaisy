@@ -113,10 +113,6 @@ SaiHandle::Result SaiHandle::Impl::Init(const SaiHandle::Config& config)
             sai_a_handle_.Init.AudioFrequency = SAI_AUDIO_FREQUENCY_96K;
             sai_b_handle_.Init.AudioFrequency = SAI_AUDIO_FREQUENCY_96K;
             break;
-        case Config::SampleRate::SAI_192KHZ:
-            sai_a_handle_.Init.AudioFrequency = SAI_AUDIO_FREQUENCY_192K;
-            sai_b_handle_.Init.AudioFrequency = SAI_AUDIO_FREQUENCY_192K;
-            break;
         default: break;
     }
     const bool both_blocks_slave = config.a_sync == Config::Sync::SLAVE
@@ -366,7 +362,6 @@ float SaiHandle::Impl::GetSampleRate()
         case Config::SampleRate::SAI_32KHZ: return 32000.f;
         case Config::SampleRate::SAI_48KHZ: return 48000.f;
         case Config::SampleRate::SAI_96KHZ: return 96000.f;
-        case Config::SampleRate::SAI_192KHZ: return 192000.f;
         default: return 48000.f;
     }
 }
@@ -411,8 +406,7 @@ void SaiHandle::Impl::InitPins()
                 GPIO_InitStruct.Alternate = GPIO_AF6_SAI1;
                 break;
             case Config::Peripheral::SAI_2:
-                GPIO_InitStruct.Alternate
-                    = cfg[i] == sck_af_pin ? GPIO_AF8_SAI2 : GPIO_AF10_SAI2;
+                GPIO_InitStruct.Alternate = GPIO_AF10_SAI2;
                 break;
             default: break;
         }
@@ -475,7 +469,7 @@ extern "C" void HAL_SAI_MspInit(SAI_HandleTypeDef* hsai)
     }
     else if(hsai->Instance == SAI2_Block_A || hsai->Instance == SAI2_Block_B)
     {
-        __HAL_RCC_GPIOA_CLK_ENABLE();
+        __HAL_RCC_GPIOE_CLK_ENABLE();
         __HAL_RCC_GPIOD_CLK_ENABLE();
         __HAL_RCC_GPIOG_CLK_ENABLE();
         __HAL_RCC_SAI2_CLK_ENABLE();
